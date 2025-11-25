@@ -1,0 +1,21 @@
+@startuml Contexto_LogAnalysis
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Nivel 1: Contexto del Sistema - Análisis de Logs con IA
+
+' Actores
+Person(analyst, "Analista de Operaciones", "Realiza consultas en lenguaje natural para diagnosticar problemas.")
+System_Ext(log_sources, "Fuentes de Logs", "Apps, Balanceadores y sistemas que emiten eventos.")
+
+' Nuestro Sistema
+System(log_system, "Sistema de Análisis de Logs RAG", "Ingesta logs, sanitiza PII, vectoriza contenido y responde consultas mediante IA Generativa.")
+
+' Sistemas Externos
+System_Ext(vertex_ai, "Google Vertex AI", "Provee modelos de Embeddings (Gecko) y LLMs (Gemini).")
+
+' Relaciones
+Rel(log_sources, log_system, "Envía streams de logs")
+Rel(analyst, log_system, "Envía preguntas y recibe diagnósticos")
+Rel(log_system, vertex_ai, "Genera vectores y completa respuestas")
+
+@enduml

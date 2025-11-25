@@ -1,0 +1,34 @@
+@startuml Contenedores_GCP_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Nivel 2: Contenedores - Arquitectura GCP RAG
+
+' Actores y Sistemas Externos
+Person(analyst, "Analista", "Consulta incidentes")
+System_Ext(vertex_ai, "Vertex AI Platform", "API de Modelos (Embeddings & Gemini)")
+
+System_Boundary(gcp_system, "Google Cloud Platform Project") {
+
+    ' Flujo de Ingesta
+    ContainerQueue(pubsub, "Log Topic", "Cloud Pub/Sub", "Cola de mensajería para desacoplar fuentes de procesamiento.")
+    
+    Container(ingest_func, "Ingest Function", "Cloud Run Function (Python)", "1. Lee Log\n2. Sanitiza PII\n3. Vectoriza\n4. Persiste")
+    
+    ' Almacenamiento
+    ContainerDb(bigquery, "Knowledge Base", "BigQuery", "Tabla con Logs estructurados + Vectores (Embeddings).")
+    
+    ' Flujo de Consulta
+    Container(query_service, "Query Service API", "Cloud Run (Python/FastAPI)", "Backend que recibe preguntas, busca contexto en BQ y orquesta el LLM.")
+}
+
+' Relaciones - Flujo de Ingesta
+Rel(pubsub, ingest_func, "Trigger (Push Event)")
+Rel(ingest_func, vertex_ai, "Obtener Embedding (Texto Sanitizado)", "HTTPS")
+Rel(ingest_func, bigquery, "Insertar Log + Vector", "BigQuery API")
+
+' Relaciones - Flujo de Consulta
+Rel(analyst, query_service, "Pregunta: '¿Qué falló hoy?'", "HTTPS/REST")
+Rel(query_service, vertex_ai, "1. Vectorizar pregunta\n3. Generar respuesta final", "HTTPS")
+Rel(query_service, bigquery, "2. Búsqueda Vectorial (Nearest Neighbor)", "SQL/VECTOR_SEARCH")
+
+@enduml
